@@ -1,0 +1,58 @@
+name: Z80 A5105 Build
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies (optional)
+        run: |
+          if [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          fi
+
+      - name: Install sjasmplus 1.24.1
+        run: |
+          mkdir -p /tmp/sjasmplus
+          curl -fsSL -o /tmp/sjasmplus/sjasmplus.tar.gz \
+            https://github.com/z00m128/sjasmplus/archive/refs/tags/v1.24.1.tar.gz
+          tar -xzf /tmp/sjasmplus/sjasmplus.tar.gz -C /tmp/sjasmplus
+          make -C /tmp/sjasmplus/sjasmplus-1.24.1
+          sudo cp /tmp/sjasmplus/sjasmplus-1.24.1/sjasmplus /usr/local/bin/sjasmplus
+
+      - name: Build PlayerSprite
+        run: python generators/playersprite.py
+
+      - name: Build Levels
+        run: python generators/Tiles2Room.py Levels/raum1.tmj Levels/raum2.tmj Levels/raum3.tmj Levels/raum4.tmj
+
+      - name: Build Game
+        run: sjasmplus --raw=game.bin --lst=game.lst main.asm
+
+      - name: Build Disk
+        run: python generators/build-disk.py
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: a5105-build
+          path: |
+            game.bin
+            game.lst
+            *.dsk
+            *.img
+          if-no-files-found: warn
