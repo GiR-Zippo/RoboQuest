@@ -31,7 +31,7 @@ jobs:
           curl -fsSL -o /tmp/sjasmplus/sjasmplus.tar.gz \
             https://github.com/z00m128/sjasmplus/archive/refs/tags/v1.24.1.tar.gz
           tar -xzf /tmp/sjasmplus/sjasmplus.tar.gz -C /tmp/sjasmplus
-          make -C /tmp/sjasmplus/sjasmplus-1.24.1
+          make -C /tmp/sjasmplus/sjasmplus-1.24.1 -j$(nproc) USE_LUA=0
           sudo cp /tmp/sjasmplus/sjasmplus-1.24.1/sjasmplus /usr/local/bin/sjasmplus
 
       - name: Build PlayerSprite
