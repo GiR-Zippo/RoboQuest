@@ -1,0 +1,45 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build PlayerSprite",
+      "type": "shell",
+      "command": "python generators/playersprite.py",
+      "options": { "shell": { "executable": "cmd.exe", "args": ["/c"] } },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build Levels",
+      "type": "shell",
+      "command": "python generators/Tiles2Room.py Levels/raum1.tmj Levels/raum2.tmj Levels/raum3.tmj Levels/raum4.tmj",
+      "options": { "shell": { "executable": "cmd.exe", "args": ["/c"] } },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build Game",
+      "type": "shell",
+      "command": "D:\\Dev\\A5105\\sjasmplus-1.24.1.win\\sjasmplus --raw=game.bin --lst=game.lst main.asm",
+      "options": { "shell": { "executable": "cmd.exe", "args": ["/c"] } },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build Disk",
+      "type": "shell",
+      "command": "python generators/build-disk.py",
+      "options": { "shell": { "executable": "cmd.exe", "args": ["/c"] } },
+      "problemMatcher": []
+    },
+    {
+      "label": "Z80 build",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Build PlayerSprite",
+        "Build Levels",
+        "Build Game",
+        "Build Disk"
+      ],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    }
+  ]
+}
