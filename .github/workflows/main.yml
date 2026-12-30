@@ -49,13 +49,7 @@ jobs:
       - name: Build Disk
         run: python generators/build-disk.py
 
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: a5105-build
-          path: |
-            game.bin
-            game.lst
-            *.dsk
-            *.img
-          if-no-files-found: warn
+      - name: Upload Release Asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.ref_name }}" ./game.bic.img --clobber
