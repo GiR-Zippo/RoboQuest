@@ -159,6 +159,9 @@ TO1:    LD   A,(IX+2)           ; Status/DX des aktuellen Gegners laden
         CP   6                  ; War vorher weniger als 6 px oberhalb?
         JP   C,DEAD             ; Ja -> kam eher von der Seite/unten
 
+        LD   HL,sfx_stomp       ; Load stomp SFX
+        CALL SFX_PLAY           ; Play SFX
+
         LD   (IX+2),0           ; Gegner als besiegt/tot markieren
         LD   A,(IX+0)           ; Gegner-X für Löschen/Update übernehmen
         LD   (OLDX),A

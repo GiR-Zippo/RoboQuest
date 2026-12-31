@@ -4,6 +4,7 @@
 SCR_FCB:        DB 34,"INTROIMGBIN",34,",S",0
 MUSIC           EQU  9360H                      ; frei, sobald der Raum ins Banking kopiert ist
 MUS_FCB:        DB  34,"INTROMUSBIN",34,0
+SND_MUS         EQU %00000001                   ; Music On flag
 
 INTRO:
         XOR  A                  ; A = 0
@@ -17,13 +18,15 @@ INTRO:
         LD   (ROOMNR),A         ; Aktuellen Raum-Merker auf 1 setzen
         CALL LOADROOMFILE       ; RAUM1.BIN nach 9000H laden (nutzt intern LOADFILE)
         CALL COPYROOM           ; Copy Room to Bank 1
+
+        LD   a,(SNDFLG)         ; Musik spielen?
+        AND  SND_MUS
+        JR   Z,INTRO1           ; Nein? Dann nicht
+
         LD   HL,MUS_FCB
         CALL LOADFILE
-
-        LD   A,(MUTE)           ; Musik aus?
-        OR   A                  
         LD   HL,MUSIC
-        CALL Z,PT3.START
+        CALL PT3.START
 
 INTRO1:
         CALL VSYNC

@@ -32,8 +32,9 @@ LEVELS  EQU  4              ; Levelanzahl
 ; ----------------------------------------------------------------------------
 
         JP   START
-MUTE:   DEFB 0                  ; &HC003, 1 = Music Off
-
+SNDFLG:         DEFB 0          ; &HC003, 
+                                ; 0000001 = Music Off
+                                ; 0000010 = Sfx On
 START:  DI
         IN   A,(PPI_Port_A)
         LD   (OLDBANK),A        ; nur hier sichern (ROM eingeblendet)
@@ -57,64 +58,66 @@ INITROOM:
 
 LOOP:   CALL VSYNC              ; Auf Vertikalsynchronisation (Frame-Takt) warten
         CALL SCROLL             ; Kamera auf POSX nachführen und Randspalte zeichnen
+        call SFX_UPDATE         ; Update den SFX
         LD   HL,KEYS+6          ; Key-Descriptor für ESC laden
         CALL KEY                ; Taste abfragen (Z = nicht gedrückt)
         JR   Z,GAME             ; Weiter im normalen Spielablauf
-QUIT:   XOR  A
-        LD   (CAM),A
-        CALL SETCAM
-        LD   A,(DONE)
-        OR   A
-        JP   Z,TITLE            ; ESC -> Titelbild
-        LD   A,(ROOMNR)         ; Level geschafft
-        INC  A
-        CP   LEVELS+1
-        JR   C,QU1
-        LD   A,1
-QU1:    LD   (ROOMNR),A
-        JP   ROOM
+QUIT:   XOR  A                  ; A = 0
+        LD   (CAM),A            ; Kamera-Status / -Modus zuruecksetzen
+        CALL SETCAM             ; Hardware / Anzeige-Kamera auf 0 anwenden
+        LD   A,(DONE)           ; Pruefen, ob Raum/Level regulär beendet wurde
+        OR   A                  ; Zero-Flag setzen, falls DONE == 0
+        JP   Z,TITLE            ; ESC / Abbruch -> zurueck ins Titelbild
+        LD   A,(ROOMNR)         ; Aktuelle Raum-/Levelnummer laden
+        INC  A                  ; Naechstes Level anwaehlen
+        CP   LEVELS+1           ; Schon hinter dem letzten Level? (Carry = 1 wenn kleiner)
+        JR   C,QU1              ; Noch im gueltigen Bereich -> Nummer uebernehmen
+        LD   A,1                ; Nach dem letzten Level wieder bei 1 starten (Wrap-around)
+QU1:    LD   (ROOMNR),A         ; Neue Raum-/Levelnummer speichern
+        JP   ROOM               ; Naechsten Raum laden und starten
 GAME:   LD   HL,(POSX)          ; L = POSX, H = POSY (falls direkt folgend)
         LD   (OLDX),HL          ; Vorherige Position für Dirty-Rect sichern
         LD   A,(GND)            ; Bodenkontakt prüfen (0 = in der Luft)
-        OR   A
+        OR   A                  ; Boden-Status (z. B. aus A) testen; Z=1 wenn in der Luft
         JR   Z,KEEP             ; In der Luft: horizontalen Schwung behalten
-        LD   HL,KEYS+4          ; Key-Descriptor für Sprung-/Aktionstaste
-        CALL KEY
-        JR   NZ,KEEP            ; Taste gedrückt -> DX nicht nullen
-        XOR  A
+        LD   HL,KEYS+4          ; Zeiger auf Key-Descriptor fuer Sprung-/Aktionstaste
+        CALL KEY                ; Tastenstatus abfragen (NZ = gedrueckt, Z = nicht gedrueckt)
+        JR   NZ,KEEP            ; Taste gedrueckt -> DX nicht nullen
+        XOR  A                  ; A = 0
         LD   (DX),A             ; Am Boden ohne Taste: Horizontalbewegung stoppen
-KEEP:   LD   HL,KEYS            ; Key-Descriptor für Links
-        CALL KEY
-        JR   Z,NOLEFT           ; Links nicht gedrückt
+KEEP:   
+        LD   HL,KEYS            ; Zeiger auf Key-Descriptor fuer Links
+        CALL KEY                ; Links-Taste pruefen
+        JR   Z,NOLEFT           ; Links nicht gedrueckt -> weiter zu Rechts
         LD   A,-1               ; Bewegung nach links (-1)
-        LD   (DX),A
-NOLEFT: LD   HL,KEYS+2          ; Key-Descriptor für Rechts
-        CALL KEY
-        JR   Z,MOVE             ; Rechts nicht gedrückt
+        LD   (DX),A             ; Horizontale Geschwindigkeit setzen
+NOLEFT: LD   HL,KEYS+2          ; Zeiger auf Key-Descriptor fuer Rechts
+        CALL KEY                ; Rechts-Taste pruefen
+        JR   Z,MOVE             ; Rechts nicht gedrueckt -> direkt zur Bewegung
         LD   A,1                ; Bewegung nach rechts (+1)
-        LD   (DX),A
-MOVE:   LD   A,(DX)
-        LD   B,A                ; B = DX
-        LD   A,(POSX)
+        LD   (DX),A             ; Horizontale Geschwindigkeit setzen
+MOVE:   LD   A,(DX)             ; Aktuelle horizontale Geschwindigkeit (-1, 0 oder +1) laden
+        LD   B,A                ; In B sichern, damit A frei fuer POSX ist
+        LD   A,(POSX)           ; Aktuelle X-Position des Spielers laden
         ADD  A,B                ; Neue X-Position berechnen
         CP   253                ; Obere Grenze (und Wrap -1 -> 255) abfangen
         JR   NC,NORGT           ; Außerhalb -> X nicht übernehmen
         CALL TRYX               ; Neue X-Position speichern
 NORGT:  LD   HL,KEYS+4          ; Key-Descriptor für Sprungtaste
-        CALL KEY
-        JR   Z,GRAV             ; Nicht gedrückt -> direkt Gravitation
-        LD   A,(GND)
-        OR   A
+        CALL KEY                ; Sprung-/Aktionstaste abfragen (Z=1 wenn nicht gedrueckt)
+        JR   Z,GRAV             ; Nicht gedrueckt -> direkt zur Gravitation
+        LD   A,(GND)            ; Boden-Flag laden (0 = in der Luft, != 0 = auf dem Boden)
+        OR   A                  ; Zero-Flag setzen, falls GND == 0
         JR   Z,GRAV             ; In der Luft -> kein Doppelsprung
         LD   A,-11              ; Startimpuls nach oben (VY = -11)
-        LD   (VY),A
-GRAV:   LD   A,(VY)
+        LD   (VY),A             ; Neue vertikale Geschwindigkeit (Sprungimpuls) speichern
+GRAV:   LD   A,(VY)             ; Aktuelle vertikale Geschwindigkeit für die Gravitation laden
         INC  A                  ; Gravitation anwenden (VY += 1)
-        BIT  7,A                ; Noch negative (aufsteigende) Geschwindigkeit?
-        JR   NZ,SETV            ; Ja -> Terminal-Velocity-Cap überspringen
-        CP   9                  ; Fallgeschwindigkeit auf max. 8 begrenzen
-        JR   C,SETV
-        LD   A,8                ; Cap auf +8
+        BIT  7,A                ; Bit 7 = Vorzeichenbit (1 = negativ / nach oben)
+        JR   NZ,SETV            ; Noch im Aufstieg -> Terminal-Velocity-Cap überspringen
+        CP   9                  ; Ist A >= 9? (Carry = 1 wenn A <= 8)
+        JR   C,SETV             ; Bei 0..8 direkt übernehmen
+        LD   A,8                ; Fallgeschwindigkeit auf max. +8 begrenzen (Cap)
 ; ----------------------------------------------------------------------------
 ; SETV: Übernimmt die neue Vertikalgeschwindigkeit (VY), integriert POSY,
 ;       prüft Decken-/Boden- und Loch-Kollision, sammelt Münzen, zeichnet
@@ -124,7 +127,8 @@ GRAV:   LD   A,(VY)
 ; Out:   (VY), (POSY), (GND), (DONE), (HUDF) sowie GDC-VRAM/RAM verändert;
 ;        springt per JP LOOP oder JP QUIT (Register wie aufgerufene Routinen)
 ; ----------------------------------------------------------------------------
-SETV:   LD   (VY),A             ; Neue Vertikalgeschwindigkeit sichern
+SETV:   
+        LD   (VY),A             ; Neue Vertikalgeschwindigkeit sichern
         LD   B,A                ; B = VY für Vorzeichenprüfung
         LD   A,(POSY)
         BIT  7,B                ; Aufwärtsbewegung (VY < 0)?
@@ -448,33 +452,30 @@ CROW:   LD   A,(POSX)           ; Linke X-Kante
 ; Out:   MAP-Feld ggf. 0, GDC-VRAM aktualisiert, (NCOIN)--, (HUDF)=1;
 ;        AF, BC, DE, HL verändert
 ; ----------------------------------------------------------------------------
-CHECK:  CALL TILEAT             ; Kachel-ID in A, Zeiger in MAP in HL
-        CP   COIN               ; Kachel-ID 3 = Münze?
-        RET  NZ                 ; Keine Münze -> fertig
-        LD   (HL),0             ; Münze aus MAP entfernen (leeres Feld 0)
-        PUSH BC                 ; (B,C) für Rückkehr sichern
-        LD   A,C
-        AND  0F0H               ; Y auf 16px-Kachelgrenze ausrichten
-        LD   L,A
-        LD   A,B
-        AND  0FCH               ; X auf 4-Wort-Kachelgrenze ausrichten
-        CALL ADR                ; VRAM-Adresse DE berechnen
-        LD   HL,TILES           ; Grafik für leere Kachel (ID 0)
-        CALL PUT                ; Kachel im GDC-VRAM überschreiben
-        LD   D,60               ; 60 Toggle-Zyklen für kurzes Audio-Feedback
-BLIP:   IN   A,(0AAH)           ; Aktuellen Portzustand lesen
-        XOR  80H                ; Bit 7 (Lautsprecher/Piezo) toggeln
-        OUT  (0AAH),A
-        LD   B,120              ; Kurze Verzögerungsschleife
-        DJNZ $
-        DEC  D
-        JR   NZ,BLIP
-        LD   HL,NCOIN           ; Restmünzen um 1 verringern
-        DEC  (HL)
-        LD   A,1
+CHECK:  CALL TILEAT             ; Kachel-ID an (B,C) in A, Zeiger in MAP in HL
+        CP   COIN               ; Ist Kachel-ID == COIN (3 = Muenze)?
+        RET  NZ                 ; Keine Muenze -> sofort zurueck
+        LD   (HL),0             ; Muenze aus der MAP loeschen (leeres Feld 0)
+        PUSH BC                 ; (B,C) fuer Rueckkehr sichern
+        LD   A,C                ; Y-Koordinate holen
+        AND  0F0H               ; Y auf 16px-Kachelgrenze abrunden (untere 4 Bits loeschen)
+        LD   L,A                ; Ausgerichtetes Y nach L fuer ADR
+        LD   A,B                ; X-Koordinate holen
+        AND  0FCH               ; X auf 4-Wort-Kachelgrenze abrunden (untere 2 Bits loeschen)
+        CALL ADR                ; VRAM-Adresse in DE berechnen
+        LD   HL,TILES           ; Grafikzeiger auf leere Kachel (ID 0)
+        CALL PUT                ; Muenze im GDC-VRAM mit leerer Kachel ueberschreiben
+        LD   D,60               ; Ueberbleibsel einer alten Beep-Schleife (wird nicht mehr genutzt)
+BLIP:
+        LD   HL,sfx_coin        ; Zeiger auf Muenzen-Soundeffekt laden
+        CALL SFX_PLAY           ; SFX ueber AY/PSG-Treiber starten
+
+        LD   HL,NCOIN           ; Zeiger auf Zaehler der Restmuenzen
+        DEC  (HL)               ; Restmuenzen um 1 verringern
+        LD   A,1                ; Flag-Wert 1
         LD   (HUDF),A           ; HUD-Neuzeichnung anfordern
-        POP  BC
-        RET
+        POP  BC                 ; (B,C) wiederherstellen
+        RET                     ; Zurueck zum Aufrufer
 
 
         INCLUDE "src/CONSTANTS.asm"
@@ -490,6 +491,7 @@ BLIP:   IN   A,(0AAH)           ; Aktuellen Portzustand lesen
         INCLUDE "src/pipe.asm"
         INCLUDE "src/intro.asm"
         INCLUDE "src/pt3.asm"
+        INCLUDE "src/sfx.asm"
 
 ; --- Daten ---
 POSX:   DEFB 2              ; POSX/POSY zusammen lassen

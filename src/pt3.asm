@@ -1398,16 +1398,19 @@ VOL_C:                EQU       AYREGS+10
 PLAYEREND:
 
 ; --- Schnittstelle ---
-START:  LD   (MODADR),HL        ; HL = Anfang des PT3-Moduls
+START:  
+        LD   (MODADR),HL        ; HL = Anfang des PT3-Moduls
         CALL PLAY
         LD   A,1
         LD   (ON),A
         RET
-TICK:   LD   A,(ON)
+TICK:   
+        LD   A,(ON)
         OR   A
         RET  Z
         JP   PLAY_Q
-STOP:   XOR  A
+STOP:   
+        XOR  A
         LD   (ON),A
         JP   STOPP1
 ON:     DEFB 0

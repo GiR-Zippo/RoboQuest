@@ -13,6 +13,10 @@ PI0:    LD   A,(SLOCK)          ; Sperrflag lesen
         LD   A,(GND)            ; Bodenkontakt-Flag des Spielers prüfen
         OR   A                  ; Steht der Spieler auf dem Boden?
         RET  Z                  ; Nein -> kein Teleport aus der Luft
+
+        LD   HL,sfx_pipe        ; Load pipe SFX
+        CALL SFX_PLAY           ; Play SFX
+
         LD   IX,PIPES           ; Zeiger auf den ersten 4-Byte-Pipe-Eintrag
         LD   B,4                ; 4 mögliche Rohre prüfen
 PI1:    LD   A,(IX+0)           ; EingangX (kodiert: Bits 7..2 = X, Bit 0 = Ebene) laden
@@ -37,7 +41,8 @@ PI2:    LD   DE,4               ; Struct-Größe: 4 Byte pro Pipe
         DJNZ PI1                ; Schleife über alle 4 Rohre
         RET
 
-WARP:   POP  HL                 ; Rücksprungadresse von CALL PIPE verwerfen (Tail-Jump nach LOOP)
+WARP:   
+        POP  HL                 ; Rücksprungadresse von CALL PIPE verwerfen (Tail-Jump nach LOOP)
         LD   A,(IX+2)           ; ZielX (kodiert: Bits 7..2 = X, Bit 0 = Ebene) laden
         AND  1                  ; Bit 0 = Zielebene (0 oben, 1 unten)
         CALL SWAPLV             ; Ebene ggf. wechseln (MAP <-> UMAP, ENEMCT <-> ENSAVE)

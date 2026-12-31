@@ -37,16 +37,23 @@ for r in (1, 2, 3, 4):
     add(f"RAUM{r}.BIN", binary(f"raum{r}.bin", 0x9000, 0x3000))
 
 
-
+# The Loader
 bas = ['10 CLEAR 200,&H8FFF:CLS:KEY OFF',
        '15 PRINT "LOADING...',
        '20 BLOAD"GAME.BIN"',
-       '30 INPUT "Musik an (j/n)";A$',
-       '40 IF A$="n" THEN GOTO 90 ELSE GOTO 100',
-       '90 POKE &HC003,1',
-       '100 SCREEN 5:DEFUSR=&HC000:X=USR(0)']
+       '100 REM Music Select',
+       '110 INPUT "Musik an (j/n)";A$',
+       '120 IF A$="j" THEN GOTO 990',
+       '200 REM SFX Select',
+       '210 INPUT "SFX an (j/n)";A$',
+       '220 IF A$="n" THEN GOTO 1000',
+       '230 POKE &HC003,2 : REM SFX ONLY',
+       '240 GOTO 1000',
+       '990 POKE &HC003,1 : REM MUSIC ONLY',
+       '1000 SCREEN 5:DEFUSR=&HC000:X=USR(0)']
 add("AUTOEXEC.BAS", ("\r\n".join(bas) + "\r\n\x1A").encode())
 
+# Soundtest for broken A5105 sound
 bas2 =['10 CLS:DIM P(3),E(3)',
 '20 FOR I=1 TO 3:P(I)=448:E(I)=0:NEXT:V=1',
 '30 SOUND 7,7',
@@ -81,6 +88,14 @@ bas2 =['10 CLS:DIM P(3),E(3)',
 '620 PRINT "1-3 an/aus  Q/A fein  W/S grob"',
 '630 PRINT "0 reset     X Ende"',
 '640 RETURN']
-add("STEST.BAS", ("\r\n".join(bas2) + "\r\n\x1A").encode())
 
+bas3 =['10 CLS',
+'20 PLAY"t150s9m5000l8","t150s9m5000l8","t150s9m5000v14l8"',
+'30 PLAY"o4l8ggo5ce4g4g","o4l8eego5c4e4e","o4co5co4co5co5co4co5c"',
+'40 PLAY"o5f+d4o4a2r8","o5do4a4f+2r8","o4do5do4do5do4do5do4do5d"'
+]
+
+add("STEST.BAS", ("\r\n".join(bas3) + "\r\n\x1A").encode())
+
+#write the disk
 open("game.bic.img", "wb").write(img)
