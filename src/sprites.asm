@@ -143,21 +143,21 @@ TO1:    LD   A,(IX+2)           ; Status/DX des aktuellen Gegners laden
 
         LD   A,(IX+5)           ; Byte 6: unteres Nibble = Flags, oberes = Sprite-ID
         BIT  0,A                ; Bit 0 prüfen (1 = stampfbar / platt hüpfbar)
-        JP   Z,DEAD             ; Nicht stampfbar -> Spieler stirbt
+        JP   Z,LEVEL.RESPAWN    ; Nicht stampfbar -> Spieler stirbt
 
         LD   A,(VY)             ; Vertikale Geschwindigkeit des Spielers laden
         OR   A                  ; 0?
-        JP   Z,DEAD             ; Steht/schwebt -> kein Stomp
-        JP   M,DEAD             ; Negativ (steigt nach oben) -> kein Stomp
+        JP   Z,LEVEL.RESPAWN    ; Steht/schwebt -> kein Stomp
+        JP   M,LEVEL.RESPAWN    ; Negativ (steigt nach oben) -> kein Stomp
 
         LD   C,A                ; C = aktuelles VY (positiv = nach unten)
         LD   A,(IX+1)           ; ENEM.Y laden
         LD   HL,POSY            ; Zeiger auf POSY (Achtung: HL wird unten für SPRITE überschrieben)
         SUB  (HL)               ; ENEM.Y - POSY (Abstand nach unten)
         ADD  A,C                ; Abstand vor diesem Schritt rekonstruieren
-        JP   M,DEAD             ; Schon unter Gegner -> kein Stomp
+        JP   M,LEVEL.RESPAWN    ; Schon unter Gegner -> kein Stomp
         CP   6                  ; War vorher weniger als 6 px oberhalb?
-        JP   C,DEAD             ; Ja -> kam eher von der Seite/unten
+        JP   C,LEVEL.RESPAWN    ; Ja -> kam eher von der Seite/unten
 
         LD   HL,sfx_stomp       ; Load stomp SFX
         CALL SFX_PLAY           ; Play SFX
@@ -397,10 +397,10 @@ OVN:    INC  B
 OUTR:   PUSH HL
         LD   L,C
         LD   A,(X0)
-        CALL ADR              ; GDC-Adresse für (X0, C) berechnen
-        CALL CURS             ; Cursor/DMA-Startadresse setzen
-        CALL FIGS             ; Figuren-/Zeilenparameter an GDC senden
-        CALL WAITFIFO         ; Auf freien GDC-FIFO warten
+        CALL GDC.ADR          ; GDC-Adresse für (X0, C) berechnen
+        CALL GDC.CURS         ; Cursor/DMA-Startadresse setzen
+        CALL GDC.FIGS         ; Figuren-/Zeilenparameter an GDC senden
+        CALL GDC.WAITFIFO     ; Auf freien GDC-FIFO warten
         LD   A,20H            ; GDC-Kommando: Daten schreiben (WDATA)
         OUT  (GDC_CMD_PORT),A
         POP  HL

@@ -1,5 +1,5 @@
 # Tiled (raum1.tmj ...) -> raum1.bin ...
-import json, glob, re
+import copy, json, glob, re
 from pathlib import Path
 import sys
 from typing import Iterable, List, Optional, Tuple
@@ -249,8 +249,11 @@ class TitelConverter:
         self.Objects = []
 
         self.MapNumber = int(re.search(r"(\d+)", mapFile).group(1))
-        self.jSon = json.load(open(fn, encoding="utf-8"))
-        assert (self.jSon["width"], self.jSon["height"]) == (self.map_w, self.map_h), f"{mapFile}: Karte muss {self.map_w}x{self.map_h} sein"
+        self.jSon = json.load(open(mapFile, encoding="utf-8"))
+        w, h = self.jSon["width"], self.jSon["height"]
+        assert w % self.map_w == 0 and h == self.map_h, f"{mapFile}: Breite muss Vielfaches von 64 sein, Hoehe 12"
+        self.parts = w // self.map_w
+        assert self.parts <= 5, f"{mapFile}: hoechstens 5 Teile (320 Spalten)"
         return
 
     '''
@@ -383,29 +386,58 @@ class TitelConverter:
                     self.Flags[tile["id"]] = 1
         assert any(self.Flags), f"{self.mapFile}: keine Kachel mit solid/walkable markiert"
 
-    def checkCoinCount(self):
-        Coins = self.OverWorld.count(24) + self.UnderWorld.count(24)
-        assert 0 < Coins <= 99, f"{self.mapFile}: 1 bis 99 Muenzen noetig, sind {Coins}"
-
+    def slicePart(self, full, p):
+        """Schneidet Teil p (64 Spalten) aus der breiten Karte."""
+        width, px = full["width"], self.map_w * self.tile_w
+        def walk(layer):
+            if layer["type"] == "group":
+                for sub in layer["layers"]:
+                    walk(sub)
+            elif layer["type"] == "tilelayer":
+                d = layer["data"]
+                layer["data"] = [v for y in range(self.map_h)
+                                 for v in d[y*width + p*self.map_w : y*width + (p+1)*self.map_w]]
+            elif layer["type"] == "objectgroup":
+                def part(o):
+                    pipe = o.get("name", "").lower().startswith(("rohr", "ziel"))
+                    return int((o["x"] + (o.get("width", 0)/2 if pipe else 0)) // px)
+                layer["objects"] = [o for o in layer["objects"] if part(o) == p]
+                for o in layer["objects"]:
+                    o["x"] -= p * px
+        js = copy.deepcopy(full)
+        for layer in js["layers"]:
+            walk(layer)
+        return js
 
     def GenerateBinary(self):
         self.generateTileGfx()
-        self.generateMapData()
-        self.generatePipes()
-        self.generateEnemyData()
-        self.generateFlags()                        
-        self.checkCoinCount()
+        self.generateFlags()
+        full = self.jSon
+        records, coins = [], 0
+        for p in range(self.parts):
+            self.jSon = self.slicePart(full, p)
+            self.OverWorld = bytearray(self.map_w * self.map_h)
+            self.UnderWorld = bytearray(self.map_w * self.map_h)
+            self.Pipes, self.Enemies, self.Objects = bytearray(), bytearray(), []
+            self.generateMapData()
+            self.generatePipes()      # rohrN und zielN muessen im selben Teil liegen
+            self.generateEnemyData()
+            assert self.Enemies[-1] <= 13, f"{self.mapFile}: Teil {p+1} hat mehr als 13 Gegner"
+            coins += self.OverWorld.count(24) + self.UnderWorld.count(24)
+            records.append(bytes(self.OverWorld + self.Enemies + self.Pipes + self.UnderWorld))
+        assert 0 < coins <= 99, f"{self.mapFile}: 1 bis 99 Muenzen noetig, sind {coins}"
+
+        self.Flags[30] = len(self.EnemyTileGfx)   # Anzahl Gegner-Sets
+        self.Flags[31] = self.parts               # Anzahl Teile
 
         maps = b"".join(self.MapTileGfx).ljust(24*128, b"\0")
-        hud = b"".join(self.HUDTileGfx)
-        enemytiles = b"".join(self.EnemyTileGfx)
-        #assert (len(maps), len(hud), len(enemytiles)) == (24*128, 11*128, 12*128), f"{self.mapFile}: Kachelanzahl falsch"
+        gfx = maps + b"".join(self.HUDTileGfx) + b"".join(self.EnemyTileGfx)
 
         with open(f"raum{self.MapNumber}.bin", "wb") as f:
-            f.write(self.OverWorld + self.Enemies + self.Pipes + self.UnderWorld + self.Flags + maps + hud + enemytiles)
-
-        print(self.mapFile, "->", f"raum{self.MapNumber}.bin")
-        return
+            f.write(self.Flags + gfx)
+        with open(f"part{self.MapNumber}.bin", "wb") as f:
+            f.write(b"".join(records))
+        print(self.mapFile, "->", f"raum{self.MapNumber}.bin, part{self.MapNumber}.bin ({self.parts} Teile)")
 
 
 files = sys.argv[1:]
@@ -413,4 +445,3 @@ assert files, "keine raum*.tmj gefunden"
 for fn in files:
     convert = TitelConverter(fn)
     convert.GenerateBinary()
-

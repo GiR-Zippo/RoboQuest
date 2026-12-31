@@ -27,4 +27,4 @@ HU1:    INC  B                  ; Zehner-Tile-ID erhöhen
 DIGIT:  PUSH DE                 ; Ziel-VRAM-Adresse sichern
         CALL TGFX               ; HL = TILES + A * 128
         POP  DE                 ; Zieladresse wiederherstellen
-        JP   PUT                ; 16 Zeilen nach DE kopieren (Tail-Call)
+        JP   GDC.PUT            ; 16 Zeilen nach DE kopieren (Tail-Call)

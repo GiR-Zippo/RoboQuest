@@ -24,7 +24,7 @@ IC2:    OUT  (GDC_STATUS_PORT),A
         JR   C,IC0
         LD   HL,TILES+COIN*128; Münzsymbol im Kachelsatz
         LD   DE,4000H+62      ; Zieladresse im oberen HUD-Bereich
-        CALL PUT              ; Symbol ins HUD schreiben
+        CALL GDC.PUT          ; Symbol ins HUD schreiben
         XOR  A                ; Startspalte 0 für Vollbildaufbau
 IC1:    PUSH AF
         CALL DRAWCOL          ; Eine Spalte der Welt zeichnen
@@ -69,7 +69,8 @@ SCLEFT: DEC  (HL)             ; Eine Spalte nach links
 ; In:    (CAM), WAITFIFO, GDC_CMD_PORT, GDC_STATUS_PORT
 ; Out:   GDC-Scrollparameter programmiert; A verändert
 ; ----------------------------------------------------------------------------
-SETCAM: CALL WAITFIFO
+SETCAM: 
+        CALL GDC.WAITFIFO
         LD   A,70H            ; GDC-Kommando: SCROLL (Bereichsparameter)
         OUT  (GDC_CMD_PORT),A
         XOR  A                ; Oberer Bereich: Start 4000H, 16 Zeilen
@@ -147,15 +148,15 @@ DC3:    OUT  (GDC_STATUS_PORT),A
 ; ----------------------------------------------------------------------------
 DOWNW:  LD   L,C              ; L = Y-Zeile
         LD   A,B              ; A = X-Spalte
-        CALL ADR              ; VRAM-Adresse berechnen
-        CALL CURS             ; Cursor setzen
+        CALL GDC.ADR          ; VRAM-Adresse berechnen
+        CALL GDC.CURS         ; Cursor setzen
         LD   A,4CH            ; GDC-Kommando: VECTW / Schreibrichtung vertikal
         OUT  (GDC_CMD_PORT),A
         XOR  A
         OUT  (GDC_STATUS_PORT),A
         OUT  (GDC_STATUS_PORT),A
         OUT  (GDC_STATUS_PORT),A
-        CALL WAITFIFO
+        CALL GDC.WAITFIFO
         LD   A,20H            ; WDATA: Datenstrom starten
         OUT  (GDC_CMD_PORT),A
         RET

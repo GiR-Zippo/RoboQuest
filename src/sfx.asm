@@ -3,8 +3,6 @@ AYBAS   EQU 0A0H        ; weglassen, falls pt3.asm mit eingebunden ist
 TON     EQU %00000001   ; BIC-AY: 1 = an
 RAUSCH  EQU %00001000
 
-SND_SFX EQU %00000010   ; SFX On flag
-
 SFX_PTR: dw 0
 
 SFX_PLAY:                       ; Startet einen SFX; HL = Zeiger auf Effektdaten
@@ -15,10 +13,6 @@ SFX_PLAY:                       ; Startet einen SFX; HL = Zeiger auf Effektdaten
         RET
 
 SFX_UPDATE:                     ; 1x pro Frame aufrufen; spielt naechsten Frame des SFX
-        LD      A,(SNDFLG)      ; Lade SFX-Config / Sound-Flags
-        AND     SND_SFX         ; SFX spielen erlaubt?
-        RET     Z               ; Nein -> raus hier
-
         LD      HL,(SFX_PTR)    ; Aktuellen Zeiger auf Effektdaten holen
         LD      A,H             ; High-Byte pruefen
         OR      L               ; HL == 0000h? (Kein aktiver Effekt)

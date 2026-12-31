@@ -35,7 +35,12 @@ add("INTROIMG.BIN", binary_header("Intro/IntroImage.bin")) # hat den head schon
 add("INTROMUS.BIN", binary("Intro/Weekend.pt3", 0x9360, 0x2C00))
 for r in (1, 2, 3, 4):
     add(f"RAUM{r}.BIN", binary(f"raum{r}.bin", 0x9000, 0x3000))
+for r in (1, 2, 3, 4):
+    add(f"RAUM{r}.BIN", binary(f"raum{r}.bin", 0x9000, 0x3000))
+    add(f"PART{r}.BIN", binary(f"part{r}.bin", 0xA000, 0x1FFF))
 
+
+#add("RAUM1MUS.BIN", binary("Levels/Hairdog - Soft.pt3", 0x9360, 0x2C00))
 
 # The Loader
 bas = ['10 CLEAR 200,&H8FFF:CLS:KEY OFF',

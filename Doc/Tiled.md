@@ -40,7 +40,19 @@ Inices(String) - Tiles you need to extract [6, 7, 8, 9, 10, 11]
 ---
 ## Tiled
 Overworld maps and objects have to be in group: Overworld
+
 Underworld maps and objects have to be in group: Underworld
+
+Breite: 320 Spalten (64, 128, 192, 256 or 320)
+
+Höhe: immer 12
+
+Münzen: 99 pro Level, alle Parts und Underworld zusammen
+
+Gegner: 13 per Part
+
+Röhren: 4 per Part, Eingang und Ziel im selben Teil
+
 
 ### Tiles
 ### MapTiles

@@ -65,7 +65,7 @@ WA1:    CP   CAMMAX             ; Mit maximaler Kameraposition vergleichen
         JR   C,WA2              ; Kleiner als CAMMAX -> ok
         LD   A,CAMMAX           ; Sonst auf CAMMAX begrenzen
 WA2:    LD   (CAM),A            ; Neue Kameraposition speichern
-        CALL VSYNC              ; Auf Vertikalsynchronisation warten
+        CALL GDC.WAITVSYNC      ; Auf Vertikalsynchronisation warten
         CALL SETCAM             ; Hardware-/Scroll-Register für Kamera setzen
         LD   A,(CAM)            ; Startspalte für Neuaufbau laden
         LD   B,80               ; 80 Spalten neu zeichnen
